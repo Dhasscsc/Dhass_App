@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>தாஸ் ஆப் டாஷ்போர்டு</title>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--tx:#1b2433;--mu:#6b7585;--pr:#1f6feb;--bd:#e1e6ef;--sh:0 2px 8px rgba(0,0,0,.07)}
+@media(prefers-color-scheme:dark){:root{--bg:#0f141c;--card:#18202c;--tx:#e8edf5;--mu:#93a0b4;--pr:#4c8dff;--bd:#2a3546;--sh:0 2px 8px rgba(0,0,0,.4)}}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Noto Sans Tamil',system-ui,sans-serif;background:var(--bg);color:var(--tx)}
+header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--bd);padding:10px 14px;box-shadow:var(--sh)}
+h1{margin:0 0 8px;font-size:18px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input,select,textarea{padding:9px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit;min-width:0}
+#q{flex:1;min-width:160px}
+button{padding:9px 12px;border:0;border-radius:8px;background:var(--pr);color:#fff;font:inherit;cursor:pointer}
+button.g{background:var(--bd);color:var(--tx)}
+button.r{background:#d63c3c}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:8px 14px}
+.chip{white-space:nowrap;padding:5px 12px;border-radius:20px;background:var(--card);border:1px solid var(--bd);cursor:pointer;font-size:13px}
+.chip.on{background:var(--pr);color:#fff;border-color:var(--pr)}
+.stat{padding:0 14px;color:var(--mu);font-size:13px}
+main{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;padding:14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;box-shadow:var(--sh);display:flex;flex-direction:column;gap:6px;position:relative}
+.card a.t{color:var(--tx);text-decoration:none;display:block}
+.ic{font-size:30px}
+.nm{font-weight:600;word-break:break-word}
+.ct{font-size:12px;color:var(--mu)}
+.ds{font-size:12px;color:var(--mu);word-break:break-word}
+.act{display:flex;gap:4px;margin-top:auto}
+.act button{padding:4px 8px;font-size:12px}
+.pin{position:absolute;top:8px;right:10px;cursor:pointer;font-size:18px;opacity:.5}
+.pin.on{opacity:1}
+.empty{grid-column:1/-1;text-align:center;color:var(--mu);padding:40px}
+dialog{border:1px solid var(--bd);border-radius:14px;background:var(--card);color:var(--tx);width:min(480px,94vw);padding:16px}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog label{display:block;margin:8px 0 3px;font-size:13px;color:var(--mu)}
+dialog input,dialog textarea,dialog select{width:100%}
+</style>
+</head>
+<body>
+<header>
+  <h1>📱 தாஸ் ஆப் டாஷ்போர்டு</h1>
+  <div class="row">
+    <input id="q" placeholder="🔍 ஆப் பெயர் தேடுங்கள்...">
+    <button onclick="openForm()">➕ புதிய லிங்க்</button>
+    <button class="g" onclick="D('bulk').showModal()">📋 பல லிங்க்</button>
+    <button class="g" onclick="D('gh').showModal()">🐙 GitHub</button>
+    <button class="g" onclick="openCf()">☁️ ஒத்திசை</button>
+    <button class="g" onclick="exp()">⬇️ ஏற்றுமதி</button>
+    <button class="g" onclick="D('imp').click()">⬆️ இறக்குமதி</button>
+    <input type="file" id="imp" accept=".json" hidden onchange="imp(this)">
+  </div>
+</header>
+<div class="chips" id="chips"></div>
+<div class="stat" id="stat"></div>
+<main id="grid"></main>
+
+<dialog id="frm">
+  <h3 id="ft">புதிய லிங்க்</h3>
+  <label>ஆப் பெயர்</label><input id="fn">
+  <label>லிங்க் (URL)</label><input id="fu" placeholder="https://...">
+  <label>வகை</label><input id="fc" list="cl" placeholder="உதா: வாடிக்கையாளர், PDF, கணக்கு">
+  <datalist id="cl"></datalist>
+  <label>ஐகான் (emoji)</label><input id="fi" maxlength="4" placeholder="📱">
+  <label>குறிப்பு</label><input id="fd">
+  <div class="row" style="margin-top:12px"><button onclick="save()">சேமி</button><button class="g" onclick="D('frm').close()">ரத்து</button></div>
+</dialog>
+
+<dialog id="bulk">
+  <h3>பல லிங்க்கை ஒரே நேரத்தில் சேர்க்க</h3>
+  <p class="ds">ஒரு வரிக்கு ஒன்று: <b>பெயர் | லிங்க் | வகை</b> (வகை விருப்பம்). லிங்க் மட்டும் இருந்தாலும் போதும்.</p>
+  <textarea id="bt" rows="9" placeholder="E Receipt | https://user.github.io/receipt | கணக்கு"></textarea>
+  <div class="row" style="margin-top:12px"><button onclick="bulk()">சேர்</button><button class="g" onclick="D('bulk').close()">ரத்து</button></div>
+</dialog>
+
+<dialog id="gh">
+  <h3>GitHub-இல் இருந்து தானாக இறக்கு</h3>
+  <p class="ds">உங்கள் GitHub username கொடுங்கள். GitHub Pages உள்ள எல்லா repo-வும் சேரும். (ஏற்கனவே உள்ளவை மீண்டும் சேராது)</p>
+  <input id="gu" placeholder="உதா: dhasscsc">
+  <div class="ds" id="gm" style="margin-top:8px"></div>
+  <div class="row" style="margin-top:12px"><button onclick="gh()">இறக்கு</button><button class="g" onclick="D('gh').close()">மூடு</button></div>
+</dialog>
+
+<dialog id="cf">
+  <h3>☁️ Google Sheet ஒத்திசைவு</h3>
+  <p class="ds">DashCode.gs-ஐ Web App ஆக Deploy செய்து வரும் URL-ஐ இங்கே ஒட்டவும். எல்லா சாதனங்களிலும் இதே URL கொடுத்தால் ஆப்கள் ஒத்திசையும்.</p>
+  <label>Web App URL</label><input id="cu" placeholder="https://script.google.com/macros/s/.../exec">
+  <label>ரகசிய கீ (DashCode.gs-ல் KEY போட்டிருந்தால் மட்டும்)</label><input id="ck">
+  <div class="row" style="margin-top:12px"><button onclick="cfSave()">சேமி & ஒத்திசை</button><button class="g" onclick="D('cf').close()">மூடு</button></div>
+</dialog>
+
+<script>
+const D=id=>document.getElementById(id),K='dhass_apps_v1';
+let apps=[],cat='எல்லாம்',eid=null;
+try{apps=JSON.parse(localStorage.getItem(K)||'[]')}catch(e){}
+const sig=a=>JSON.stringify([a.name,a.url,a.cat,a.icon,a.desc,!!a.pin,!!a.del]);
+let snap={};
+const snapAll=()=>{snap={};apps.forEach(a=>{a.u=a.u||0;snap[a.id]=sig(a)})};snapAll();
+const raw=()=>{try{localStorage.setItem(K,JSON.stringify(apps))}catch(e){alert('சேமிக்க முடியவில்லை')}};
+const live=()=>apps.filter(a=>!a.del);
+function persist(){apps.forEach(a=>{const s=sig(a);if(snap[a.id]!==s){a.u=Date.now();snap[a.id]=s}});raw();sched()}
+const SK='dhass_dash_sync';let cfg={},msg='',tm=null,busy=false,again=false;
+try{cfg=JSON.parse(localStorage.getItem(SK)||'{}')}catch(e){}
+const GAS_URL='https://script.google.com/macros/s/AKfycbxMQqf0b9BzgS2qGP7aBp_sMZpvqrqWvWrimE7rV7z70DKmB_QpPiKI4aURu7M4myM6/exec';
+if(!cfg.url)cfg.url=GAS_URL;
+function openCf(){D('cu').value=cfg.url||'';D('ck').value=cfg.key||'';D('cf').showModal()}
+function cfSave(){cfg={url:D('cu').value.trim(),key:D('ck').value.trim()};try{localStorage.setItem(SK,JSON.stringify(cfg))}catch(e){}D('cf').close();sync()}
+function sched(){clearTimeout(tm);if(cfg.url)tm=setTimeout(sync,1500)}
+async function sync(){
+  if(!cfg.url)return;
+  if(busy){again=true;return}
+  busy=true;msg='☁️ ஒத்திசைகிறது...';render();
+  try{
+    const r=await fetch(cfg.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:cfg.key||'',apps})});
+    const j=await r.json();if(!j.ok)throw new Error(j.error||'பிழை');
+    j.apps.forEach(x=>{const l=apps.find(a=>a.id===x.id);if(!l)apps.push(x);else if((x.u||0)>(l.u||0))Object.assign(l,x)});
+    snapAll();raw();
+    msg='☁️ ஒத்திசைந்தது '+new Date().toLocaleTimeString('ta-IN',{hour:'2-digit',minute:'2-digit'});
+  }catch(e){msg='⚠️ ஒத்திசைவு தோல்வி: '+e.message}
+  busy=false;render();
+  if(again){again=false;sync()}
+}
+const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const fixUrl=u=>{u=(u||'').trim();return u&&!/^https?:\/\//i.test(u)?'https://'+u:u};
+function cats(){return [...new Set(live().map(a=>a.cat).filter(Boolean))].sort()}
+function render(){
+  const q=D('q').value.trim().toLowerCase();
+  const cs=['எல்லாம்','⭐ பிடித்தவை',...cats()];
+  D('chips').innerHTML=cs.map(c=>`<span class="chip ${c===cat?'on':''}" onclick="cat=this.dataset.c;render()" data-c="${esc(c)}">${esc(c)}</span>`).join('');
+  D('cl').innerHTML=cats().map(c=>`<option value="${esc(c)}">`).join('');
+  let l=live().filter(a=>(cat==='எல்லாம்'||(cat==='⭐ பிடித்தவை'?a.pin:a.cat===cat))&&(!q||(a.name+a.desc+a.cat+a.url).toLowerCase().includes(q)));
+  l.sort((a,b)=>(b.pin?1:0)-(a.pin?1:0)||a.name.localeCompare(b.name,'ta'));
+  D('stat').textContent=`மொத்தம் ${live().length} ஆப் • காட்டுவது ${l.length}`+(msg?' • '+msg:'');
+  D('grid').innerHTML=l.length?l.map(a=>`<div class="card">
+    <span class="pin ${a.pin?'on':''}" onclick="pin('${a.id}')">⭐</span>
+    <a class="t" href="${esc(a.url)}" target="_blank" rel="noopener"><div class="ic">${esc(a.icon||'📱')}</div><div class="nm">${esc(a.name)}</div></a>
+    <div class="ct">${esc(a.cat||'')}</div><div class="ds">${esc(a.desc||'')}</div>
+    <div class="act"><button class="g" onclick="openForm('${a.id}')">✏️</button><button class="g" onclick="cp('${a.id}')">🔗</button><button class="r" onclick="del('${a.id}')">🗑️</button></div>
+  </div>`).join(''):'<div class="empty">ஆப் எதுவும் இல்லை. ➕ அழுத்தி சேர்க்கவும்.</div>';
+}
+function openForm(id){
+  eid=id||null;const a=apps.find(x=>x.id===id)||{};
+  D('ft').textContent=id?'திருத்து':'புதிய லிங்க்';
+  D('fn').value=a.name||'';D('fu').value=a.url||'';D('fc').value=a.cat||(cat!=='எல்லாம்'&&cat!=='⭐ பிடித்தவை'?cat:'');
+  D('fi').value=a.icon||'';D('fd').value=a.desc||'';D('frm').showModal();
+}
+function save(){
+  const name=D('fn').value.trim(),url=fixUrl(D('fu').value);
+  if(!name||!url){alert('பெயர், லிங்க் தேவை');return}
+  const o={name,url,cat:D('fc').value.trim(),icon:D('fi').value.trim(),desc:D('fd').value.trim()};
+  if(eid){Object.assign(apps.find(x=>x.id===eid),o)}else apps.push({id:uid(),pin:false,...o});
+  persist();D('frm').close();render();
+}
+function pin(id){const a=apps.find(x=>x.id===id);a.pin=!a.pin;persist();render()}
+function del(id){if(confirm('நீக்கலாமா?')){apps.find(x=>x.id===id).del=true;persist();render()}}
+function cp(id){const u=apps.find(x=>x.id===id).url;navigator.clipboard?.writeText(u).then(()=>alert('லிங்க் காப்பி ஆனது'),()=>prompt('காப்பி செய்க',u))}
+function bulk(){
+  let n=0;
+  D('bt').value.split('\n').forEach(r=>{
+    const p=r.split('|').map(s=>s.trim());if(!p[0])return;
+    let name=p[0],url=p[1];
+    if(!url&&/\.|\//.test(name)){url=name;name=url.replace(/^https?:\/\//,'').split(/[\/.]/).filter(Boolean).slice(0,2).pop()}
+    url=fixUrl(url);if(!url||live().some(a=>a.url===url))return;
+    apps.push({id:uid(),name,url,cat:p[2]||'',icon:'',desc:'',pin:false});n++;
+  });
+  persist();D('bt').value='';D('bulk').close();render();alert(n+' ஆப் சேர்க்கப்பட்டது');
+}
+async function gh(){
+  const u=D('gu').value.trim();if(!u)return;
+  D('gm').textContent='இறக்குகிறது...';
+  try{
+    let all=[];
+    for(let p=1;p<=5;p++){
+      const r=await fetch(`https://api.github.com/users/${encodeURIComponent(u)}/repos?per_page=100&page=${p}`);
+      if(!r.ok)throw new Error('GitHub பதில் '+r.status);
+      const j=await r.json();all=all.concat(j);if(j.length<100)break;
+    }
+    let n=0;
+    all.filter(r=>r.has_pages).forEach(r=>{
+      const url=r.name.toLowerCase()===(u+'.github.io').toLowerCase()?`https://${u}.github.io/`:`https://${u}.github.io/${r.name}/`;
+      if(live().some(a=>a.url===url))return;
+      apps.push({id:'gh_'+u+'_'+r.name,name:r.name.replace(/[_-]/g,' '),url,cat:'GitHub',icon:'',desc:r.description||'',pin:false});n++;
+    });
+    persist();render();D('gm').textContent=`மொத்தம் ${all.length} repo • ${n} புதிய ஆப் சேர்ந்தது`;
+  }catch(e){D('gm').textContent='பிழை: '+e.message}
+}
+function exp(){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(live(),null,1)],{type:'application/json'}));
+  a.download='apps_dashboard_'+new Date().toISOString().slice(0,10)+'.json';a.click();
+}
+function imp(el){
+  const f=el.files[0];if(!f)return;const r=new FileReader();
+  r.onload=()=>{try{
+    const j=JSON.parse(r.result);if(!Array.isArray(j))throw 0;
+    let n=0;j.forEach(a=>{if(a&&a.name&&a.url&&!live().some(x=>x.url===a.url)){apps.push({id:uid(),pin:false,cat:'',icon:'',desc:'',...a,id:uid()});n++}});
+    persist();render();alert(n+' ஆப் இறக்குமதி ஆனது');
+  }catch(e){alert('தவறான கோப்பு')}el.value=''};
+  r.readAsText(f);
+}
+D('q').addEventListener('input',render);
+render();sync();
+</script>
+</body>
+</html>
