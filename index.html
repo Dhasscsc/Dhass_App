@@ -28,10 +28,16 @@ main{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:
 .nm{font-weight:600;word-break:break-word}
 .ct{font-size:12px;color:var(--mu)}
 .ds{font-size:12px;color:var(--mu);word-break:break-word}
-.act{display:flex;gap:4px;margin-top:auto}
+.act{display:none;gap:4px;margin-top:auto}
+main.em .act{display:flex}
 .act button{padding:4px 8px;font-size:12px}
-.pin{position:absolute;top:8px;right:10px;cursor:pointer;font-size:18px;opacity:.5}
-.pin.on{opacity:1}
+.pin{position:absolute;top:6px;right:10px;cursor:pointer;font-size:24px;line-height:1;color:var(--mu)}
+.pin.on{color:#f5b301}
+.card.sel{outline:3px solid var(--pr)}
+.ck{position:absolute;top:8px;left:10px;font-size:18px}
+main.sm .act,main.sm .pin{display:none}main.sm a.t{pointer-events:none}main.sm .card{cursor:pointer;padding-top:30px}
+#bar{display:none;gap:8px;flex-wrap:wrap;align-items:center;padding:8px 14px;background:var(--card);border-bottom:1px solid var(--bd)}
+#bar input{width:130px}
 .empty{grid-column:1/-1;text-align:center;color:var(--mu);padding:40px}
 dialog{border:1px solid var(--bd);border-radius:14px;background:var(--card);color:var(--tx);width:min(480px,94vw);padding:16px}
 dialog::backdrop{background:rgba(0,0,0,.5)}
@@ -47,6 +53,9 @@ dialog input,dialog textarea,dialog select{width:100%}
     <button onclick="openForm()">➕ புதிய லிங்க்</button>
     <button class="g" onclick="D('bulk').showModal()">📋 பல லிங்க்</button>
     <button class="g" onclick="D('gh').showModal()">🐙 GitHub</button>
+    <button class="g" onclick="auto()">🪄 தானாக வகை</button>
+    <button class="g" onclick="toggleSel()">☑️ தேர்வு</button>
+    <button class="g" id="eb" onclick="toggleEdit()">✏️ திருத்து</button>
     <button class="g" onclick="openCf()">☁️ ஒத்திசை</button>
     <button class="g" onclick="exp()">⬇️ ஏற்றுமதி</button>
     <button class="g" onclick="D('imp').click()">⬆️ இறக்குமதி</button>
@@ -54,6 +63,14 @@ dialog input,dialog textarea,dialog select{width:100%}
   </div>
 </header>
 <div class="chips" id="chips"></div>
+<div id="bar">
+  <button class="g" onclick="selAll()">எல்லாம் தேர்வு</button>
+  <b>தேர்ந்தவை: <span id="sc">0</span></b>
+  <input id="bc" list="cl" placeholder="புதிய வகை"><button onclick="setCat()">வகை மாற்று</button>
+  <input id="bi" maxlength="4" placeholder="ஐகான்" style="width:70px"><button onclick="setIcon()">ஐகான் மாற்று</button>
+  <button class="r" onclick="delSel()">🗑️ நீக்கு</button>
+  <button class="g" onclick="toggleSel()">முடி</button>
+</div>
 <div class="stat" id="stat"></div>
 <main id="grid"></main>
 
@@ -125,6 +142,37 @@ async function sync(){
 const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const fixUrl=u=>{u=(u||'').trim();return u&&!/^https?:\/\//i.test(u)?'https://'+u:u};
+let selMode=false,sel=new Set(),lastList=[];
+let editMode=false;
+function setEdit(v){editMode=v;D('eb').textContent=v?'✔️ திருத்தம் முடி':'✏️ திருத்து'}
+function toggleEdit(){const v=!editMode;if(v&&selMode)toggleSel();setEdit(v);render()}
+function toggleSel(){selMode=!selMode;if(selMode)setEdit(false);sel.clear();D('bar').style.display=selMode?'flex':'none';render()}
+function tog(id){sel.has(id)?sel.delete(id):sel.add(id);render()}
+function cardClick(e,id){if(!selMode||e.target.closest('button,.pin'))return;tog(id)}
+function selAll(){lastList.forEach(a=>sel.add(a.id));render()}
+function setCat(){const c=D('bc').value.trim();if(!sel.size||!c){alert('ஆப்களைத் தேர்ந்து வகை எழுதவும்');return}apps.forEach(a=>{if(sel.has(a.id))a.cat=c});persist();sel.clear();D('bc').value='';render()}
+function setIcon(){const c=D('bi').value.trim();if(!sel.size||!c){alert('ஆப்களைத் தேர்ந்து ஐகான் எழுதவும்');return}apps.forEach(a=>{if(sel.has(a.id))a.icon=c});persist();sel.clear();D('bi').value='';render()}
+function delSel(){if(sel.size&&confirm(sel.size+' ஆப் நீக்கலாமா?')){apps.forEach(a=>{if(sel.has(a.id))a.del=true});persist();sel.clear();render()}}
+const RULES=[
+['PDF','📄',/pdf|resize|crop|edit[oa]r|highlight|password/],
+['படிவம்','📝',/form|agreement|affidavit|application|rent|notry|stamp|ஒப்பந்தம்/],
+['ரீல்ஸ்','🎬',/reel|video|dub|subtitle|youtube|yt_|food|nulagam|library|ebook/],
+['கணக்கு','💰',/balance|bill|receipt|recint|ledger|loan|emi|budget|payment|finance|stock|trad|chance|expense|account|bank|upi/],
+['அரசு சேவை','🏛️',/aadh?aar|adhaar|\bpan\b|pan_|voter|dani|ntk|dmk|ration|smart ?card|challan|birth|death|certificate|tneb|sevai/],
+['வாடிக்கையாளர்','👥',/customer|contact|message|online|connect|booking|work ?order|details|client|whatsapp|sticker|card|pvc/],
+['நிர்வாகம்','⚙️',/admin|dashboard|office|plan[ne]r|manage|shop/]
+];
+function auto(){
+  const t=apps.filter(a=>!a.del&&(!a.cat||a.cat==='GitHub'));
+  if(!t.length){alert('வகை போட வேண்டிய ஆப் இல்லை');return}
+  if(!confirm(t.length+' ஆப்களுக்கு பெயரைப் பார்த்து வகை, ஐகான் போடலாமா? (பிறகு ☑️ தேர்வு மூலம் மாற்றலாம்)'))return;
+  t.forEach(a=>{
+    let path='';try{path=new URL(a.url).pathname}catch(e){}
+    const r=RULES.find(x=>x[2].test((a.name+' '+path).toLowerCase()))||['மற்றவை','📱'];
+    a.cat=r[0];if(!a.icon)a.icon=r[1];
+  });
+  persist();cat='எல்லாம்';render();
+}
 function cats(){return [...new Set(live().map(a=>a.cat).filter(Boolean))].sort()}
 function render(){
   const q=D('q').value.trim().toLowerCase();
@@ -133,9 +181,10 @@ function render(){
   D('cl').innerHTML=cats().map(c=>`<option value="${esc(c)}">`).join('');
   let l=live().filter(a=>(cat==='எல்லாம்'||(cat==='⭐ பிடித்தவை'?a.pin:a.cat===cat))&&(!q||(a.name+a.desc+a.cat+a.url).toLowerCase().includes(q)));
   l.sort((a,b)=>(b.pin?1:0)-(a.pin?1:0)||a.name.localeCompare(b.name,'ta'));
-  D('stat').textContent=`மொத்தம் ${live().length} ஆப் • காட்டுவது ${l.length}`+(msg?' • '+msg:'');
-  D('grid').innerHTML=l.length?l.map(a=>`<div class="card">
-    <span class="pin ${a.pin?'on':''}" onclick="pin('${a.id}')">⭐</span>
+  lastList=l;D('grid').className=selMode?'sm':editMode?'em':'';D('sc').textContent=sel.size;D('stat').textContent=`மொத்தம் ${live().length} ஆப் • காட்டுவது ${l.length}`+(msg?' • '+msg:'');
+  D('grid').innerHTML=l.length?l.map(a=>`<div class="card ${sel.has(a.id)?'sel':''}" onclick="cardClick(event,'${a.id}')">
+    ${selMode?`<span class="ck">${sel.has(a.id)?'☑️':'⬜'}</span>`:''}
+    <span class="pin ${a.pin?'on':''}" onclick="pin('${a.id}')">${a.pin?'★':'☆'}</span>
     <a class="t" href="${esc(a.url)}" target="_blank" rel="noopener"><div class="ic">${esc(a.icon||'📱')}</div><div class="nm">${esc(a.name)}</div></a>
     <div class="ct">${esc(a.cat||'')}</div><div class="ds">${esc(a.desc||'')}</div>
     <div class="act"><button class="g" onclick="openForm('${a.id}')">✏️</button><button class="g" onclick="cp('${a.id}')">🔗</button><button class="r" onclick="del('${a.id}')">🗑️</button></div>
