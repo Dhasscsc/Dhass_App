@@ -3,7 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>தாஸ் ஆப் டாஷ்போர்டு</title>
+<title>Dhass Csc</title>
+<meta name="theme-color" content="#1f6feb">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dhass Csc">
 <style>
 :root{--bg:#f4f6fb;--card:#fff;--tx:#1b2433;--mu:#6b7585;--pr:#1f6feb;--bd:#e1e6ef;--sh:0 2px 8px rgba(0,0,0,.07)}
 @media(prefers-color-scheme:dark){:root{--bg:#0f141c;--card:#18202c;--tx:#e8edf5;--mu:#93a0b4;--pr:#4c8dff;--bd:#2a3546;--sh:0 2px 8px rgba(0,0,0,.4)}}
@@ -50,7 +57,7 @@ dialog input,dialog textarea,dialog select{width:100%}
 </style>
 </head>
 <body>
-<h1 class="tt">📱 தாஸ் ஆப் டாஷ்போர்டு</h1>
+<h1 class="tt"><img src="icon-192.png" alt="" style="width:34px;height:34px;border-radius:8px;vertical-align:middle"> Dhass Csc</h1>
 <header>
   <div class="row">
     <input id="q" placeholder="🔍 ஆப் தேடுங்கள்...">
@@ -111,6 +118,7 @@ dialog input,dialog textarea,dialog select{width:100%}
     <button onclick="go(openCf)">☁️ ஒத்திசை</button>
     <button onclick="go(exp)">⬇️ ஏற்றுமதி</button>
     <button onclick="go(()=>D('imp').click())">⬆️ இறக்குமதி</button>
+    <button onclick="go(inst)">📲 ஆப் இன்ஸ்டால்</button>
   </div>
   <div class="row" style="margin-top:12px"><button class="g" onclick="D('st').close()">மூடு</button></div>
   <input type="file" id="imp" accept=".json" hidden onchange="imp(this)">
@@ -283,6 +291,13 @@ function imp(el){
   r.readAsText(f);
 }
 D('q').addEventListener('input',render);
+let ip=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ip=e});
+function inst(){
+  if(ip){ip.prompt();ip=null}
+  else alert('Chrome: மெனு (⋮) → "Install app" அல்லது "Add to Home screen".\niPhone: Share → Add to Home Screen.')
+}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 render();sync();
 </script>
 </body>
