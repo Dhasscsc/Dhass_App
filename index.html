@@ -42,6 +42,7 @@ main.em .act{display:flex}
 .pin{position:absolute;top:6px;right:10px;cursor:pointer;font-size:24px;line-height:1;color:var(--mu)}
 .pin.on{color:#f5b301}
 .card.sel{outline:3px solid var(--pr)}
+.card.hd{opacity:.55;border-style:dashed}
 .ck{position:absolute;top:8px;left:10px;font-size:18px}
 main.sm .act,main.sm .pin{display:none}main.sm a.t{pointer-events:none}main.sm .card{cursor:pointer;padding-top:30px}
 .tt{margin:10px 14px 0;font-size:18px}
@@ -70,6 +71,8 @@ dialog input,dialog textarea,dialog select{width:100%}
   <b>தேர்ந்தவை: <span id="sc">0</span></b>
   <input id="bc" list="cl" placeholder="புதிய வகை"><button onclick="setCat()">வகை மாற்று</button>
   <input id="bi" maxlength="4" placeholder="ஐகான்" style="width:70px"><button onclick="setIcon()">ஐகான் மாற்று</button>
+  <button class="g" onclick="bulkHide(true)">🙈 மறை</button>
+  <button class="g" onclick="bulkHide(false)">👁️ மறைவு நீக்கு</button>
   <button class="r" onclick="delSel()">🗑️ நீக்கு</button>
   <button class="g" onclick="toggleSel()">முடி</button>
 </div>
@@ -136,7 +139,7 @@ dialog input,dialog textarea,dialog select{width:100%}
 const D=id=>document.getElementById(id),K='dhass_apps_v1';
 let apps=[],cat='எல்லாம்',eid=null;
 try{apps=JSON.parse(localStorage.getItem(K)||'[]')}catch(e){}
-const sig=a=>JSON.stringify([a.name,a.url,a.cat,a.icon,a.desc,!!a.pin,!!a.del,a.img||'']);
+const sig=a=>JSON.stringify([a.name,a.url,a.cat,a.icon,a.desc,!!a.pin,!!a.del,a.img||'',!!a.hid]);
 let snap={};
 const snapAll=()=>{snap={};apps.forEach(a=>{a.u=a.u||0;snap[a.id]=sig(a)})};snapAll();
 const raw=()=>{try{localStorage.setItem(K,JSON.stringify(apps))}catch(e){alert('சேமிக்க முடியவில்லை')}};
@@ -166,6 +169,10 @@ async function sync(){
 const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const fixUrl=u=>{u=(u||'').trim();return u&&!/^https?:\/\//i.test(u)?'https://'+u:u};
+let showHid=false;
+function toggleHid(){showHid=!showHid;render()}
+function hide(id){const a=apps.find(x=>x.id===id);a.hid=!a.hid;persist();render()}
+function bulkHide(v){if(!sel.size){alert('ஆப்களைத் தேர்ந்தெடுக்கவும்');return}apps.forEach(a=>{if(sel.has(a.id))a.hid=v});persist();sel.clear();render()}
 let selMode=false,sel=new Set(),lastList=[];
 let editMode=false;
 function setEdit(v){editMode=v;D('ed').style.display=v?'':'none'}
@@ -199,21 +206,22 @@ function auto(){
   });
   persist();cat='எல்லாம்';render();
 }
-function cats(){return [...new Set(live().map(a=>a.cat).filter(Boolean))].sort()}
+function cats(){return [...new Set(live().filter(a=>showHid||!a.hid).map(a=>a.cat).filter(Boolean))].sort()}
 function render(){
   const q=D('q').value.trim().toLowerCase();
   const cs=['எல்லாம்',...cats()];
   D('chips').innerHTML=cs.map(c=>`<span class="chip ${c===cat?'on':''}" onclick="cat=this.dataset.c;render()" data-c="${esc(c)}">${esc(c)}</span>`).join('');
   D('cl').innerHTML=cats().map(c=>`<option value="${esc(c)}">`).join('');
-  let l=live().filter(a=>(cat==='எல்லாம்'||(cat==='⭐ பிடித்தவை'?a.pin:a.cat===cat))&&(!q||(a.name+a.desc+a.cat+a.url).toLowerCase().includes(q)));
+  let l=live().filter(a=>(showHid||!a.hid)&&(cat==='எல்லாம்'||(cat==='⭐ பிடித்தவை'?a.pin:a.cat===cat))&&(!q||(a.name+a.desc+a.cat+a.url).toLowerCase().includes(q)));
   l.sort((a,b)=>(b.pin?1:0)-(a.pin?1:0)||a.name.localeCompare(b.name,'ta'));
-  lastList=l;D('fb').className=cat==='⭐ பிடித்தவை'?'':'g';D('grid').className=selMode?'sm':editMode?'em':'';D('sc').textContent=sel.size;D('stat').textContent=`மொத்தம் ${live().length} ஆப் • காட்டுவது ${l.length}`+(msg?' • '+msg:'');
-  D('grid').innerHTML=l.length?l.map(a=>`<div class="card ${sel.has(a.id)?'sel':''}" onclick="cardClick(event,'${a.id}')">
+  lastList=l;D('fb').className=cat==='⭐ பிடித்தவை'?'':'g';D('grid').className=selMode?'sm':editMode?'em':'';D('sc').textContent=sel.size;const hn=live().filter(a=>a.hid).length;
+  D('stat').innerHTML=`மொத்தம் ${live().length} ஆப் • காட்டுவது ${l.length}`+(hn?` • <a href="#" onclick="toggleHid();return false" style="color:var(--pr)">${showHid?'🙈 மறைந்தவற்றை மறை':'👁️ மறைந்தவை '+hn}</a>`:'')+(msg?' • '+esc(msg):'');
+  D('grid').innerHTML=l.length?l.map(a=>`<div class="card ${sel.has(a.id)?'sel':''} ${a.hid?'hd':''}" onclick="cardClick(event,'${a.id}')">
     ${selMode?`<span class="ck">${sel.has(a.id)?'☑️':'⬜'}</span>`:''}
     <span class="pin ${a.pin?'on':''}" onclick="pin('${a.id}')">${a.pin?'★':'☆'}</span>
     <a class="t" href="${esc(a.url)}" target="_blank" rel="noopener"><div class="ic">${a.img?`<img class="ig" src="${esc(a.img)}" alt="">`:esc(a.icon||'📱')}</div><div class="nm">${esc(a.name)}</div></a>
     <div class="ct">${esc(a.cat||'')}</div><div class="ds">${esc(a.desc||'')}</div>
-    <div class="act"><button class="g" onclick="openForm('${a.id}')">✏️</button><button class="g" onclick="cp('${a.id}')">🔗</button><button class="r" onclick="del('${a.id}')">🗑️</button></div>
+    <div class="act"><button class="g" onclick="openForm('${a.id}')">✏️</button><button class="g" onclick="cp('${a.id}')">🔗</button><button class="g" onclick="hide('${a.id}')">${a.hid?'👁️':'🙈'}</button><button class="r" onclick="del('${a.id}')">🗑️</button></div>
   </div>`).join(''):'<div class="empty">ஆப் எதுவும் இல்லை. ➕ அழுத்தி சேர்க்கவும்.</div>';
 }
 let curImg='';
